@@ -60,6 +60,13 @@ The settings page (Options > Mods > Locator Heads) has the same settings as butt
 - `tools/submit.py`: compiles it on a build server.
 - `horizon-registry.toml`: name, summary, description, authors and license for the registry entry.
 
+## To do
+
+- Waypoint read in the mod API ([PR #19487](https://github.com/horizon-rust/horizon/pull/19487))
+- Skin read in the mod API ([PR #19507](https://github.com/horizon-rust/horizon/pull/19507))
+- Starling carries the hooks into a release
+- Proper `.hmod` version, then registry submission
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
