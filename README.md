@@ -3,21 +3,25 @@
 <p align="center"><img src="logo.png" alt="Locator Heads logo: a player head on the locator bar" width="180"></p>
 
 <p align="center">
-
-  <a href="https://github.com/SkyeSlav/locator-heads/releases/latest"><img src="https://img.shields.io/github/v/release/SkyeSlav/locator-heads" 
-alt="Latest release"></a>
-
-  <a href="https://github.com/SkyeSlav/locator-heads/actions/workflows/release.yml"><img 
-src="https://github.com/SkyeSlav/locator-heads/actions/workflows/release.yml/badge.svg" alt="Release build status"></a>
-
+  <a href="https://github.com/SkyeSlav/locator-heads/releases/latest"><img src="https://img.shields.io/github/v/release/SkyeSlav/locator-heads" alt="Latest release"></a>
+  <a href="https://github.com/SkyeSlav/locator-heads/actions/workflows/release.yml"><img src="https://github.com/SkyeSlav/locator-heads/actions/workflows/release.yml/badge.svg" alt="Release build status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/SkyeSlav/locator-heads" alt="License: MIT"></a>
-
+  <a href="https://github.com/SkyeSlav/locator-heads/commits/main"><img src="https://img.shields.io/github/last-commit/SkyeSlav/locator-heads" alt="Last commit"></a>
 </p>
 
-Player heads on the locator bar for Sunrise: every other player on the server shows as their head instead of a coloured dot. Based on the idea behind 
+<p align="center">
+  <a href="https://github.com/SkyeSlav/locator-heads/stargazers"><img src="https://img.shields.io/github/stars/SkyeSlav/locator-heads" alt="Stars"></a>
+  <a href="https://github.com/SkyeSlav/locator-heads/releases/latest"><img src="https://img.shields.io/github/downloads/SkyeSlav/locator-heads/total" alt="Downloads"></a>
+  <a href="https://github.com/SkyeSlav/locator-heads"><img src="https://img.shields.io/github/languages/top/SkyeSlav/locator-heads" alt="Top language"></a>
+  <a href="https://github.com/starling-client/starling"><img src="https://img.shields.io/badge/Starling-Preview%207-1f1e48" alt="Built for Starling Preview 7"></a>
+</p>
+
+Player heads on the locator bar for Starling: every other player on the server shows as their head instead of a coloured dot. Based on the idea behind 
 [Locator Heads](https://github.com/Haage001/locator-heads) by Haage001.
 
-Originally built for Horizon/Starling as a mixin mod; now a Sunrise native mod. The current
+Built for Starling. The `.smod` is a Sunrise native mod, so it also
+runs on Sunrise (Starling's upstream). Originally built for
+Horizon/Starling as a mixin mod; the current
 build is the `.smod` below — the old `.hnmod` is frozen at 1.0.0, see
 [Legacy (.hnmod)](#legacy-hnmod).
 
@@ -38,6 +42,8 @@ The `.smod` draws the heads with the Sunrise API (no mixins): the vanilla bar st
 ## Install
 
 ### Sunrise (`.smod`, 1.1.0)
+
+Targets Starling; also compatible with Sunrise (Starling's upstream).
 
 Download `locator_heads-1.1.0.smod` from the
 [latest release](https://github.com/SkyeSlav/locator-heads/releases/latest),
@@ -87,14 +93,6 @@ The settings page (Options > Mods > Locator Heads) has the same settings: heads,
   over vanilla's bar, and it merged loaded player mobs with the
   waypoints, which the `.smod` cannot do yet (the client API cannot map
   a loaded entity to a player UUID).
-
-## To do
-
-- [ ] **Sunrise registry submission.** The `.smod` is on GitHub; the
-  registry listing is not filed yet.
-- [ ] **Phone test.** The `.smod` loads on Preview 7; the heads
-  themselves still need eyes in game (do they show, does the dot rim
-  show, do far players get heads).
 
 ## Layout
 
