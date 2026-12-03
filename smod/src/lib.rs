@@ -17,7 +17,7 @@
 //!   their subcommands) to the chat tree, each usage carrying an executor,
 //!   so they colour and complete instead of showing red while typing.
 //! - `register` declares the thirteen settings on the mod's page in
-//!   Options > Mods, all under "Locator Heads".
+//!   Options > Mods, in Display, Compass, Border and Names clusters.
 //!
 //! The draw path (the open question for this mod, settled by reading the
 //! new SDK): `gui_layer_post` lends a `DrawContext`, and
@@ -54,13 +54,14 @@
 //! state to migrate; state starts fresh (the .hnmod 1.0.0's state lives
 //! in the Horizon/Starling game, unreachable).
 //!
-//! Chat lines the mod prints are branded amber (#dc8d2c) and bold, in the
-//! glue `answer()` helper only; the engine keeps returning plain lines.
+//! Chat lines the mod prints are branded in two colours — the tag amber
+//! (#dc8d2c) and bold, the message body moon grey (#c3c6cf) — in the glue
+//! `say()` helper only; the engine keeps returning plain lines.
 //! The HUD itself is not chat, so the bar is never branded.
 
 use mod_api::{
     self, ClientHost, ClientPlayerLoggingInEvent, ClientTickPreEvent, ClientWaypointTarget,
-    Command, CommandArgumentValue, CommandInvocation, DrawContext, GameMode, GuiCanvas,
+    Command, CommandArgument, CommandArgumentValue, CommandInvocation, DrawContext, GameMode, GuiCanvas,
     GuiLayerPostEvent, Hooks, Host, HudMode, RegisterClientCommandsEvent, Registrar,
     RegistrationContext, SettingChangedEvent, SettingKey, SettingSpec, SettingValue, TeamColor,
     Text,
@@ -270,14 +271,21 @@ fn persist(host: &mut dyn ClientHost) {
     }
 }
 
-/// Send one branded chat line: amber (#dc8d2c), bold. `TextStyle` is
-/// `#[non_exhaustive]`, so it is built from its default and the two fields
-/// set, not from a struct literal.
+/// Send one branded chat line: the tag in amber (#dc8d2c), bold, and the
+/// message body in moon grey (#c3c6cf), two spans in one line. Built in
+/// the glue `say()` helper only; the engine keeps returning plain lines.
+/// `TextStyle` is `#[non_exhaustive]`, so it is built from its default
+/// and the fields set, not from a struct literal.
 fn say(host: &mut dyn ClientHost, line: &str) {
-    let mut style = TextStyle::default();
-    style.color = Some("#dc8d2c".to_string());
-    style.bold = Some(true);
-    let _ = host.chat_line(Text::literal(line).with_style(style));
+    let mut tag_style = TextStyle::default();
+    tag_style.color = Some("#dc8d2c".to_string());
+    tag_style.bold = Some(true);
+    let mut body_style = TextStyle::default();
+    body_style.color = Some("#c3c6cf".to_string());
+    let text = Text::literal("[Locator Heads] ")
+        .with_style(tag_style)
+        .append(Text::literal(line).with_style(body_style));
+    let _ = host.chat_line(text);
 }
 
 /// Send the engine's answer: its chat lines, branded.
@@ -307,6 +315,18 @@ fn render_argument(value: &CommandArgumentValue) -> String {
     }
 }
 
+/// Rebuild the typed command line from a v3 invocation, WITH a leading
+/// slash, exactly as the player typed it. The engine answers the line
+/// WITHOUT the slash, so the executor strips it before calling in.
+fn rebuild_command_line(literals: &[String], arguments: &[CommandArgument]) -> String {
+    let mut line = format!("/{}", literals.join(" "));
+    for argument in arguments {
+        line.push(' ');
+        line.push_str(&render_argument(&argument.value));
+    }
+    line
+}
+
 /// One registered usage's executor: rebuild the command line the engine
 /// answers (`"/" + literals + rendered arguments`, exactly as the player
 /// typed it) and run it like the old `command` hook did. Returns
@@ -317,11 +337,7 @@ fn execute_command(host: &mut dyn ClientHost, invocation: &CommandInvocation) ->
         return None;
     }
     load(host);
-    let mut line = format!("/{}", invocation.literals.join(" "));
-    for argument in &invocation.arguments {
-        line.push(' ');
-        line.push_str(&render_argument(&argument.value));
-    }
+    let line = rebuild_command_line(&invocation.literals, &invocation.arguments);
     let out = engine::command(&line[1..])?;
     answer(host, out.lines);
     persist(host);
@@ -484,6 +500,40 @@ fn poll_session(host: &mut dyn ClientHost) {
     }
 }
 
+/// Every usage the engine answers: `/locatorheads` and its `/lh` short
+/// alias, with the same subcommands.
+const REGISTERED_USAGES: &[&str] = &[
+    "locatorheads",
+    "locatorheads toggle",
+    "locatorheads bordercolor <hex:text>",
+    "locatorheads filter include <names:text>",
+    "locatorheads filter exclude <names:text>",
+    "locatorheads filter clear",
+    "lh",
+    "lh toggle",
+    "lh bordercolor <hex:text>",
+    "lh filter include <names:text>",
+    "lh filter exclude <names:text>",
+    "lh filter clear",
+];
+
+/// The settings-page cluster a setting belongs to. Every key in
+/// REGISTERED_SETTINGS must map here; an unmapped key is a bug, not a
+/// silent misfiling under another cluster.
+fn setting_category(key: &str) -> &'static str {
+    match key {
+        // Display.
+        "enabled" | "heads" | "head_size" => "Display",
+        // Compass.
+        "compass" | "compass_color" | "compass_coords" | "compass_shadow" => "Compass",
+        // Borders.
+        "border" | "border_style" | "border_thickness" | "static_border" => "Border",
+        // Names.
+        "names" | "filter_mode" => "Names",
+        _ => panic!("Locator Heads setting without a cluster: {key}"),
+    }
+}
+
 #[mod_api::sunrise_mod]
 impl Hooks for Mod {
     fn register(&self, r: &mut dyn Registrar, _cx: &RegistrationContext) {
@@ -585,9 +635,11 @@ impl Hooks for Mod {
                 static_border,
             });
         }
-        // All thirteen settings share one section on the mod's page.
+        // Settings are grouped on the mod's page: what shows, the
+        // compass, the borders, and the names. No cluster holds a
+        // single setting.
         for key in REGISTERED_SETTINGS {
-            let _ = r.categorize_setting(key, "Locator Heads");
+            let _ = r.categorize_setting(key, setting_category(key));
         }
     }
 
@@ -600,22 +652,9 @@ impl Hooks for Mod {
         // so the chat box colours, completes and lists them as the game's
         // own instead of showing red. `/lh` is the short alias.
         // `Command::new` takes `&str`, so the usages are literals, not
-        // formatted strings.
-        const USAGES: [&str; 12] = [
-            "locatorheads",
-            "locatorheads toggle",
-            "locatorheads bordercolor <hex:text>",
-            "locatorheads filter include <names:text>",
-            "locatorheads filter exclude <names:text>",
-            "locatorheads filter clear",
-            "lh",
-            "lh toggle",
-            "lh bordercolor <hex:text>",
-            "lh filter include <names:text>",
-            "lh filter exclude <names:text>",
-            "lh filter clear",
-        ];
-        for usage in USAGES {
+        // formatted strings. One list, so the test can prove every
+        // registered usage is answered by the engine.
+        for usage in REGISTERED_USAGES {
             event
                 .commands
                 .push(Command::new(usage).executes_client(execute_command));
@@ -793,5 +832,38 @@ impl Hooks for Mod {
                 );
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rebuild_command_line_engine_line_has_no_leading_slash() {
+        let line =
+            rebuild_command_line(&["lh".to_string(), "toggle".to_string()], &[]);
+        assert_eq!(line, "/lh toggle");
+        assert_eq!(&line[1..], "lh toggle");
+    }
+
+    #[test]
+    fn setting_categories_cover_every_setting() {
+        for key in REGISTERED_SETTINGS {
+            assert!(!setting_category(key).is_empty(), "empty cluster for {key}");
+        }
+        assert_eq!(setting_category("enabled"), "Display");
+        assert_eq!(setting_category("heads"), "Display");
+        assert_eq!(setting_category("head_size"), "Display");
+        assert_eq!(setting_category("compass"), "Compass");
+        assert_eq!(setting_category("compass_color"), "Compass");
+        assert_eq!(setting_category("compass_coords"), "Compass");
+        assert_eq!(setting_category("compass_shadow"), "Compass");
+        assert_eq!(setting_category("border"), "Border");
+        assert_eq!(setting_category("border_style"), "Border");
+        assert_eq!(setting_category("border_thickness"), "Border");
+        assert_eq!(setting_category("static_border"), "Border");
+        assert_eq!(setting_category("names"), "Names");
+        assert_eq!(setting_category("filter_mode"), "Names");
     }
 }

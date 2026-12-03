@@ -21,7 +21,7 @@ use std::sync::{LazyLock, Mutex, MutexGuard};
 
 pub const ID: &str = "locator_heads";
 pub const NAME: &str = "Locator Heads";
-pub const VERSION: &str = "1.1.0";
+pub const VERSION: &str = "1.1.1";
 pub const DESCRIPTION: &str = "Shows the heads of nearby players on the locator bar, with a compass, team-coloured borders and name options. An independent Rust reimplementation of Haage001's Locator Heads idea.";
 
 /// The head-size steps, as the original's 1-9 slider: 5 is 1.0x.
@@ -888,7 +888,7 @@ pub struct CommandOut {
 fn status_lines(cfg: &Config) -> Vec<String> {
     vec![
         format!(
-            "Locator Heads: {} · heads {} · compass {} ({}, shadow {}) · names {} · filter {}",
+            "{} · heads {} · compass {} ({}, shadow {}) · names {} · filter {}",
             on_off(cfg.enabled),
             on_off(cfg.render_heads),
             on_off(cfg.compass),
@@ -926,7 +926,7 @@ pub fn command(line: &str) -> Option<CommandOut> {
         Some("toggle") => {
             s.config.enabled = !s.config.enabled;
             let lines = vec![format!(
-                "Locator Heads: {}",
+                "{}",
                 on_off(s.config.enabled)
             )];
             s.queue_config();
@@ -940,7 +940,7 @@ pub fn command(line: &str) -> Option<CommandOut> {
                     s.queue_config();
                     Some(CommandOut {
                         lines: vec![format!(
-                            "Locator Heads: static border colour set to #{:06X}.",
+                            "Static border colour set to #{:06X}.",
                             rgb
                         )],
                     })
@@ -959,7 +959,7 @@ pub fn command(line: &str) -> Option<CommandOut> {
                 s.config.exclude.clear();
                 s.queue_config();
                 Some(CommandOut {
-                    lines: vec!["Locator Heads: filter lists cleared.".to_string()],
+                    lines: vec!["Filter lists cleared.".to_string()],
                 })
             }
             Some("include" | "exclude") => {
@@ -972,7 +972,7 @@ pub fn command(line: &str) -> Option<CommandOut> {
                     });
                 }
                 let lines = vec![format!(
-                    "Locator Heads: {} list set to {}.",
+                    "{} list set to {}.",
                     rest[1], list
                 )];
                 if rest[1] == "include" {
@@ -1329,6 +1329,39 @@ mod tests {
         assert!(out.lines[0].contains("cleared"));
         assert!(command("say hello").is_none());
         assert!(command("locatorheads toggle").is_some());
+    }
+
+    #[test]
+    fn registered_usages_are_answered() {
+        // Every usage the chat tree declares must be one `command()`
+        // answers, or typing it would complete and then do nothing.
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        load(&|_| None);
+        for usage in crate::REGISTERED_USAGES {
+            let line = usage
+                .replace("<hex:text>", "FF0000")
+                .replace("<names:text>", "Alice, Bob");
+            assert!(
+                command(&line).is_some(),
+                "registered usage not answered: {usage}"
+            );
+        }
+    }
+
+    #[test]
+    fn chat_lines_carry_no_name_prefix() {
+        // The glue already prepends the [Locator Heads] brand tag, so a
+        // "Locator Heads: " prefix here would double the name in chat.
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        load(&|_| None);
+        let out = command("lh").unwrap();
+        assert!(!out.lines.iter().any(|l| l.contains("Locator Heads: ")));
+        let out = command("lh toggle").unwrap();
+        assert!(!out.lines.iter().any(|l| l.contains("Locator Heads: ")));
+        let out = command("lh bordercolor FF0000").unwrap();
+        assert!(!out.lines.iter().any(|l| l.contains("Locator Heads: ")));
+        let out = command("lh filter clear").unwrap();
+        assert!(!out.lines.iter().any(|l| l.contains("Locator Heads: ")));
     }
 
     #[test]
