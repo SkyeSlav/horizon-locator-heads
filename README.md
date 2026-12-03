@@ -1,39 +1,68 @@
-# horizon-locator-heads
+# Locator Heads
 
-<p align="center"><img src="logo.png" alt="horizon-locator-heads logo: a player head on the locator bar" width="180"></p>
+<p align="center"><img src="logo.png" alt="Locator Heads logo: a player head on the locator bar" width="180"></p>
 
 <p align="center">
-  <a href="https://github.com/SkyeSlav/horizon-locator-heads/releases/latest"><img src="https://img.shields.io/github/v/release/SkyeSlav/horizon-locator-heads" alt="Latest release"></a>
-  <a href="https://github.com/SkyeSlav/horizon-locator-heads/actions/workflows/release.yml"><img src="https://github.com/SkyeSlav/horizon-locator-heads/actions/workflows/release.yml/badge.svg" alt="Release build status"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/SkyeSlav/horizon-locator-heads" alt="License: MIT"></a>
+
+  <a href="https://github.com/SkyeSlav/locator-heads/releases/latest"><img src="https://img.shields.io/github/v/release/SkyeSlav/locator-heads" 
+alt="Latest release"></a>
+
+  <a href="https://github.com/SkyeSlav/locator-heads/actions/workflows/release.yml"><img 
+src="https://github.com/SkyeSlav/locator-heads/actions/workflows/release.yml/badge.svg" alt="Release build status"></a>
+
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/SkyeSlav/locator-heads" alt="License: MIT"></a>
+
 </p>
 
-Player heads on the locator bar for Horizon/Starling: every other player on the server shows as their head instead of a coloured dot. Based on the idea behind [Locator Heads](https://github.com/Haage001/locator-heads) by Haage001.
+Player heads on the locator bar for Sunrise: every other player on the server shows as their head instead of a coloured dot. Based on the idea behind 
+[Locator Heads](https://github.com/Haage001/locator-heads) by Haage001.
 
-> **Releases:** grab the ready-built file from the [latest release](https://github.com/SkyeSlav/horizon-locator-heads/releases/latest) — no build needed. `locator-heads-1.0.0.hnmod` is for Starling 0.8.0.
+Originally built for Horizon/Starling as a mixin mod; now a Sunrise native mod. The current
+build is the `.smod` below — the old `.hnmod` is frozen at 1.0.0, see
+[Legacy (.hnmod)](#legacy-hnmod).
 
-- **Heads replace the dots** — no dot shows under a head, at any distance. Heads slide along the bar as you turn and shrink with distance the same way vanilla does, and work for far away players too, not just ones close by.
+> **Releases:** grab the ready-built file from the [latest release](https://github.com/SkyeSlav/locator-heads/releases/latest) — no build needed. 
+`locator_heads-1.1.0.smod` is the Sunrise native build (SDK `814d486a`,
+game 26.3). It loads on Starling Preview 7.
+
+- **Heads replace the dots** — no dot shows under a head, at any distance. Heads slide along the bar as you turn and shrink with distance the same way vanilla 
+does, and work for far away players too, not just ones close by.
 - **Heads only when the locator bar shows** — pick up XP and they hide for a few seconds while the XP bar is up, then come back.
 - **Compass** — N/E/S/W letters over the bar, or coordinates if you prefer, with a shadow toggle.
 - **Borders** — team colour, or a colour you pick with `/lh bordercolor <hex>`.
 - **Names** — off, always, looking at, or while the player list is open. Names take the border colour and slide in.
 - **Filtering** — include or exclude players by name.
 
+The `.smod` draws the heads with the Sunrise API (no mixins): the vanilla bar stays underneath and the mod paints heads, compass, names and borders on top of it. Heads come from the waypoints the server tracks, so a head shows for a player at any distance — on a server that never sends waypoint packets, no heads ever show. Two small differences from the old mixin build: at 1.0x a thin rim of the vanilla dot can show around a head when borders are off, and a nearby player whose waypoint the server does not track gets no head.
+
 ## Install
 
-### Starling (`.hnmod`, 1.0.0)
+### Sunrise (`.smod`, 1.1.0)
 
-Build the `.hnmod` from this repo:
+Download `locator_heads-1.1.0.smod` from the
+[latest release](https://github.com/SkyeSlav/locator-heads/releases/latest),
+then install it in the Sunrise launcher: Mods > Installed > Add from
+source > Local `.smod` file. Or copy it into the instance's
+`sunrise-native-mods/` folder and add `mod.locator_heads:true` to
+`sunrise-mods.txt` in the same game folder. You can also install
+straight from this repo (Add from source > Repository); the launcher
+builds it from `smod/`.
+
+Newly installed mods are off by default — enable it on the Mods page.
+First install shows a trust notice: a native `.smod` runs unsandboxed
+on your machine, so the launcher asks you to confirm it comes from a
+source you trust. The install must allow native code.
+
+Build it from this repo if you want (needs Rust 1.99+ and the
+`cargo sunrise-mod` tool; the tool fetches the pinned SDK itself):
 
 ```sh
-python3 tools/package.py        # target/locator-heads-1.0.0.hnmod
+cd smod && cargo sunrise-mod build   # target/sunrise-mod/locator_heads-1.1.0.smod
 ```
 
-### Starling (Android)
-
-Add `locator-heads-1.0.0.hnmod` in Starling's Native mods and build with your build server (Starling 0.8.0). The mod is source-only; the build server compiles it into the game library.
-
 ## Commands
+
+`/lh` and `/locatorheads` do the same thing.
 
 - `/lh` — status: the settings and the filter lists.
 - `/lh toggle` — turn the mod on/off.
@@ -42,30 +71,43 @@ Add `locator-heads-1.0.0.hnmod` in Starling's Native mods and build with your bu
 - `/lh filter clear` — clear both lists.
 - `/lh bordercolor <hex>` — the static border colour, e.g. `/lh bordercolor FF0000`.
 
-The settings page (Options > Mods > Locator Heads) has the same settings as buttons. The filter lists are free text, so they are set with the commands above.
+The settings page (Options > Mods > Locator Heads) has the same settings: heads, head size, compass and its colour/coordinates/shadow, border and its style/thickness, names, filter mode and the static border colour. The filter lists are free text, so they are set with the commands above.
 
 ## How it works
 
-- Heads come from the server's waypoint packets plus the loaded player mobs, so a head shows for a player at any distance. A loaded player always wins over its waypoint entry, so nobody draws twice.
-- While the locator bar shows, the vanilla dots are suppressed and the mod redraws the bar itself — background, level number, dots for waypoints that are not players, and the up/down arrows — then the heads on top.
+- Heads come from the waypoints the server tracks for players, so a head shows for a player at any distance.
+- While the locator bar shows, the vanilla dots are still drawn underneath and the mod paints the heads, compass, names and borders on top.
 - Heads draw only when the locator bar is the current bar. On a server that never sends waypoint packets, no heads ever show.
 
-## Layout
+## Legacy (.hnmod)
 
-- `mixins/locator_heads/engine/`: the mod's own crate (std only), with its unit tests — bearings, the ±60° window, name modes, filters, compass, distance scaling, hex colours, the waypoint table and the loaded/waypoint merge.
-- `mixins/locator_heads/*.rs`: one small hook adapter per hook point (packet, layer pre/post, command, commands, list, settings).
-- `mixins/locator_heads/horizon-mixin.toml`: where each hook goes.
-- `compatibility.json`: the Horizon and horizon-mixins pins.
-- `tools/package.py`: makes the `.hnmod`.
-- `tools/submit.py`: compiles it on a build server.
-- `horizon-registry.toml`: name, summary, description, authors and license for the registry entry.
+- **1.0.0 `.hnmod`** (`mixins/`): the mixin build for Starling 0.8.0.
+  Frozen — no new work goes here; new work is the `.smod` above. It
+  drew the bar itself (background, dots, heads) instead of painting
+  over vanilla's bar, and it merged loaded player mobs with the
+  waypoints, which the `.smod` cannot do yet (the client API cannot map
+  a loaded entity to a player UUID).
 
 ## To do
 
-- Waypoint read in the mod API ([PR #19487](https://github.com/horizon-rust/horizon/pull/19487))
-- Skin read in the mod API ([PR #19507](https://github.com/horizon-rust/horizon/pull/19507))
-- Starling carries the hooks into a release
-- Proper `.hmod` version, then registry submission
+- [ ] **Sunrise registry submission.** The `.smod` is on GitHub; the
+  registry listing is not filed yet.
+- [ ] **Phone test.** The `.smod` loads on Preview 7; the heads
+  themselves still need eyes in game (do they show, does the dot rim
+  show, do far players get heads).
+
+## Layout
+
+- `smod/`: the 1.1.0 native `.smod` (Rust crate on the Sunrise mod API):
+  `src/engine.rs` is the shared logic with its unit tests,
+  `src/lib.rs` the hooks.
+- `mixins/locator_heads/`: the frozen 1.0.0 mixin build — the mod's own
+  crate with its unit tests, one small hook adapter per hook point, and
+  `horizon-mixin.toml` saying where each hook goes.
+- `compatibility.json`: the Horizon and horizon-mixins pins.
+- `tools/package.py`: makes the `.hnmod`.
+- `tools/submit.py`: compiles it on a build server.
+- `horizon-registry.toml`: name, summary, description, authors and license for the Horizon registry entry.
 
 ## License
 
