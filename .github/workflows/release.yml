@@ -1,9 +1,12 @@
 name: Release
 # Builds the release file from source and attaches it to the release
-# for the tag. Every v* tag ships the .hnmod (Starling):
-# a source-only zip built with pure Python; the game build happens
-# in Starling, not here. Same shape as horizon-autologin's release
-# workflow (which also builds its .hmod job in the same file).
+# for the tag. Manual dispatch ONLY: the push-on-tag trigger was
+# removed (2026-12-03) because it hijacked the v1.1.0 release — it
+# attached a rebuilt 1.0.0 .hnmod and overwrote the release text.
+# Releases are now made by hand (tag + file attach); this workflow
+# stays only for a manual .hnmod build if one is ever needed again.
+# The .hnmod builds a source-only zip with pure Python; the game
+# build happens in Starling, not here.
 on:
   workflow_dispatch:
     inputs:
@@ -11,8 +14,6 @@ on:
         description: "Release tag to attach the build to"
         required: true
         default: "v1.0.0"
-  push:
-    tags: ["v*"]
 
 jobs:
   build-hnmod:
